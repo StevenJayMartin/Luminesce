@@ -2,6 +2,8 @@ import requests
 from fastapi import APIRouter, Depends
 from fastapi import UploadFile, File
 
+import lumin.ui.web.models.state as state
+
 router = APIRouter()
 
 # Dependency providers
@@ -35,7 +37,9 @@ def list_models(config: dict = Depends(get_config)):
 def list_personalities(config: dict = Depends(get_config)):
     personalities = config.get("personalities", {})
     model_map = config.get("model_personality_map", {})
-    current_model = config["ollama"]["model"]
+    
+    current_model = state.current_model
+    
     current_personality = model_map.get(current_model, "default")
 
     personality_list = [
@@ -55,11 +59,11 @@ def list_personalities(config: dict = Depends(get_config)):
 # ------------------------------------------------------------
 @router.get("/api/model-info")
 def model_info(config: dict = Depends(get_config)):
+    
     info = {
-        "model": config["ollama"]["model"],
-        "backend": config["ollama"]["url"],
-    }
-
+    "model": state.current_model,
+    "backend": config["ollama"]["url"],
+}
     try:
         r = requests.get(f"{config['ollama']['url']}/api/ps")
         ps = r.json()
