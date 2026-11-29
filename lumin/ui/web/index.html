@@ -14,6 +14,21 @@
     <link rel="icon" href="/static/favicon.ico" />
 
     <style>
+        :root {
+            --lum-bg: #020617;       /* Deep space */
+            --lum-surface: #0f172a;  /* Panels */
+            --lum-card: #1e293b;     /* Cards */
+
+            --lum-chat: #6366f1;     /* Indigo */
+            --lum-memory: #10b981;   /* Emerald */
+            --lum-reason: #8b5cf6;   /* Violet */
+            --lum-tools: #f59e0b;    /* Amber */
+            --lum-record: #f43f5e;   /* Rose */
+            --lum-signal: #22d3ee;   /* Cyan */
+
+            --lum-text: #e2e8f0;
+            --lum-muted: #94a3b8;
+        }
         .bubble-user {
             background: #2563eb;
             color: #ffffff;
@@ -145,57 +160,104 @@
         .scrollbar-hide::-webkit-scrollbar {
             display: none;
         }
+
+        #brain-panel {
+            font-family: "Inter", "Segoe UI", sans-serif;
+        }
+
+        #brain-panel h2 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--lum-text);
+        }
+
+        #brain-panel details {
+            margin-bottom: 0.5rem;
+        }
+
+        #brain-panel summary {
+            font-size: 14px;
+            font-weight: 500;
+            color: #cbd5e1;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        #brain-panel summary:hover {
+            color: var(--lum-signal);
+        }
+
+        #brain-panel pre {
+            margin-top: 0.5rem;
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-size: 12px;
+        }
+
     </style>
 </head>
 
-<body class="h-full bg-gray-100 text-gray-900">
+<body class="h-full bg-slate-950 text-slate-200">
+
 <div class="h-full flex">
 
-    <!-- LEFT SIDEBAR -->
-    <aside class="w-56 bg-white border-r border-gray-300 p-4 flex flex-col gap-6">
-        <h1 class="text-2xl font-bold">Luminesce</h1>
+<aside
+    class="w-56 bg-slate-900 border-r border-slate-700 p-4 flex flex-col gap-6">
 
-        <div>
-            <h2 class="font-semibold mb-2">Sessions</h2>
-            <div id="session-list" class="flex flex-col gap-2">
-                <button class="px-3 py-2 bg-gray-200 rounded hover:bg-gray-300"
-                        onclick="newSession()">+ New Session</button>
-            </div>
-        </div>
+    <h1 class="text-2xl font-bold text-cyan-400">
+        Luminesce
+    </h1>
+
+        <button
+            class="w-full px-3 py-3 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700"
+            onclick="newSession()">
+            + New Session
+        </button>
 
         <div id="models-panel">
 
-        <div>
-            <strong>Active</strong><br>
-            <span id="active-model"></span>
+            <div class="bg-slate-800 border border-slate-700 rounded-lg p-3">
+
+                <div class="text-xs text-slate-400 uppercase">
+                    Active Model
+                </div>
+
+                <div id="active-model"
+                    class="font-semibold text-slate-100">
+                </div>
+
+            </div>
         </div>
 
-        <br>
-
         <div>
+
             <strong>Select</strong><br>
+
             <select id="model-select"
-                    class="w-full p-2 border rounded"
-                    onchange="setModel()"></select>
-        </div>
+                class="w-full p-2 bg-slate-800 border border-slate-700 text-slate-200 rounded"
+                onchange="setModel()">
+            </select>
 
         </div>
-        
+
         <div>
             <h2 class="font-semibold mb-2">Personality</h2>
             <select id="personality-select"
-                    class="w-full p-2 border rounded"
+                class="w-full p-2 bg-slate-800 border border-slate-700 text-slate-200 rounded"      
                     onchange="setPersonality()"></select>
         </div>
 
         <div class="mt-auto flex flex-col gap-2">
             <button onclick="clearChat()"
-                    class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600">
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">     
                 Clear Chat
             </button>
 
             <button onclick="forgetEverything()"
-                    class="px-3 py-2 bg-red-700 text-white rounded hover:bg-red-800">
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">
                 Forget Everything
             </button>
         </div>
@@ -209,28 +271,34 @@
         </div>
 
         <!-- INPUT BOX -->
-        <div class="p-4 bg-white border-t border-gray-300 flex gap-3">
+        <div class="p-4 bg-slate-900 border-t border-slate-700 flex gap-3">
+            
             <textarea id="chat-input"
-                      class="flex-1 p-3 border rounded resize-none h-20"
-                      placeholder="Type your message…"></textarea>
+                    class="flex-1 p-4 bg-slate-800 border border-slate-700 text-slate-200 rounded-xl resize-none h-20 shadow-sm"
+                    placeholder="Type your message…"></textarea>
 
             <button onclick="sendMessage()"
-                    class="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700">
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">
                 Send
             </button>
 
             <button
                     id="record-btn"
                     onclick="toggleRecording()"
-                    class="px-6 py-3 bg-red-600 text-white rounded hover:bg-red-700">
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">
                 Record
             </button>
 
-            <button onclick="stopSpeech()">
+            <button onclick="stopSpeech()"
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">
                 Stop Speech
             </button>
 
-            <button onclick="openFilePicker()">Upload File</button>
+            <button onclick="openFilePicker()"
+                    class="px-3 py-2 rounded bg-slate-800 text-slate-200 hover:bg-slate-700">
+                Upload File
+            </button>
+   
             <input type="file" id="file-input" class="hidden" onchange="uploadSelectedFile()" />
         </div>
     </main>
@@ -238,7 +306,7 @@
     <!-- RIGHT SIDEBAR -->
 
     <aside id="brain-panel"
-       class="w-40 bg-white border-l border-gray-300 p-3 overflow-y-auto text-xs">
+        class="w-64 bg-slate-900 border-l border-slate-700 p-4 overflow-y-auto">
  
         <div class="flex justify-between items-center mb-4">
             <h2 class="font-bold">
