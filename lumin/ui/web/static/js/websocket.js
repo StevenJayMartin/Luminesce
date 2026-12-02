@@ -1,6 +1,44 @@
 // websocket.js
+
 let ws = null;
 let currentSession = null;
+let thinkingBubble = null;
+
+function showThinkingBubble() {
+    const chat = document.getElementById("chat-window");
+
+    if (!chat || thinkingBubble) return;
+
+    thinkingBubble = document.createElement("div");
+
+    thinkingBubble.className =
+        "msg assistant assistant-thinking";
+
+    thinkingBubble.textContent = "✦ ✧ ✦";
+
+    chat.appendChild(thinkingBubble);
+
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function removeThinkingBubble() {
+    console.log("REMOVE THINKING");
+    return;
+}
+
+
+//function removeThinkingBubble() {
+//    if (thinkingBubble) {
+//        thinkingBubble.remove();
+//        thinkingBubble = null;
+//    }
+//}
+
+function hideThinking() {
+    const el = document.getElementById("thinking-indicator");
+    if (el) el.classList.add("hidden");
+}
+
 
 function connectWebSocket() {
     ws = new WebSocket(`ws://${window.location.host}/ws/chat`);
@@ -25,21 +63,38 @@ function connectWebSocket() {
 
                     // Streaming tokens
                     if (msg.stream === true) {
-                        if (msg.reply) window.renderAssistantStream(msg.reply);
+
+                        // First token arrived, remove stars
+                        removeThinkingBubble();
+
+                        if (msg.reply) {
+                            window.renderAssistantStream(msg.reply);
+                        }
+
                         continue;
                     }
 
                     // Final reply
                     if (msg.reply) {
+
+                        removeThinkingBubble();
+
                         window.renderAssistantMessage(msg.reply);
-                        if (currentSession) loadMemory(currentSession);
+
+                        if (currentSession) {
+                            loadMemory(currentSession);
+                        }
                     }
 
                     // Reasoning panel
-                    if (msg.reasoning) window.updateReasoningPanel(msg.reasoning);
+                    if (msg.reasoning) {
+                        window.updateReasoningPanel(msg.reasoning);
+                    }
 
                     // Tool decisions
-                    if (msg.decision_result) window.logToolDecision(msg.decision_result);
+                    if (msg.decision_result) {
+                        window.logToolDecision(msg.decision_result);
+                    }
 
                 } catch (e) {
                     console.error("WS parse error:", e, p);
@@ -62,11 +117,16 @@ function connectWebSocket() {
 }
 
 window.wsSend = function (text) {
+
     if (!ws || ws.readyState !== WebSocket.OPEN) {
         console.warn("WebSocket not ready");
         return;
     }
+
     window.renderUserMessage(text);
+
+    showThinkingBubble();
+
     ws.send(JSON.stringify({ text }));
 };
 
