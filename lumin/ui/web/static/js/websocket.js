@@ -26,20 +26,6 @@ function removeThinkingBubble() {
     return;
 }
 
-
-//function removeThinkingBubble() {
-//    if (thinkingBubble) {
-//        thinkingBubble.remove();
-//        thinkingBubble = null;
-//    }
-//}
-
-function hideThinking() {
-    const el = document.getElementById("thinking-indicator");
-    if (el) el.classList.add("hidden");
-}
-
-
 function connectWebSocket() {
     ws = new WebSocket(`ws://${window.location.host}/ws/chat`);
 

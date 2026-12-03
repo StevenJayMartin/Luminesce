@@ -187,6 +187,51 @@ async def tts(payload: dict = Body(...)):
         content=wav,
         media_type="audio/wav"
     )
+
+    
+import ollama
+
+@app.post("/api/vision")
+async def analyze_image(
+    file: UploadFile = File(...)
+):
+    print(f"Received image: {file.filename}")
+
+    suffix = (
+        os.path.splitext(file.filename)[1]
+        or ".png"
+    )
+
+    with tempfile.NamedTemporaryFile(
+        delete=False,
+        suffix=suffix
+    ) as tmp:
+
+        tmp.write(await file.read())
+        temp_path = tmp.name
+
+    try:
+
+        response = ollama.chat(
+            model="llava",
+            messages=[
+                {
+                    "role": "user",
+                    "content": "Describe this image.",
+                    "images": [temp_path]
+                }
+            ]
+        )
+
+        return {
+            "success": True,
+            "reply": response["message"]["content"]
+        }
+
+    finally:
+
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
     
 # ------------------------------------------------------------
 # WebSocket
