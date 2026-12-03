@@ -188,6 +188,37 @@ async def tts(payload: dict = Body(...)):
         media_type="audio/wav"
     )
 
+
+@app.post("/api/upload")
+async def upload_file(
+    file: UploadFile = File(...)
+):
+    print("UPLOAD ROUTE HIT")
+    print(f"Received file: {file.filename}")
+
+    content = await file.read()
+
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        return {
+            "reply": f"Unable to read {file.filename} as text."
+        }
+
+    response = ollama.chat(
+        model=state.current_model,
+        messages=[
+            {
+                "role": "user",
+                "content": text
+            }
+        ]
+    )
+
+    return {
+        "reply": response["message"]["content"]
+    }
+    
     
 import ollama
 
