@@ -423,8 +423,29 @@ function clearChat() {
     document.getElementById("chat-window").innerHTML = "";
 }
 
-function forgetEverything() {
-    window.wsSend("forget everything");
+
+async function forgetEverything() {
+
+    const ok = confirm(
+        "Delete all semantic memories?"
+    );
+
+    if (!ok) return;
+
+    const res = await fetch(
+        "/api/forget",
+        {
+            method: "POST"
+        }
+    );
+
+    const data = await res.json();
+
+    alert(data.message);
+
+    clearChat();
+
+    refreshSemanticStatus();
 }
 
 function setModel() {

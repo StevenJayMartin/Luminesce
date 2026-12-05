@@ -264,6 +264,43 @@ async def analyze_image(
         if os.path.exists(temp_path):
             os.remove(temp_path)
     
+from pathlib import Path
+import json
+
+@app.post("/api/forget")
+async def forget_everything():
+
+    try:
+
+        memory_file = Path(semantic_memory.file_path)
+
+        print("🧠 Forget Everything")
+        print(f"Memory file: {memory_file}")
+
+        # Clear live memory
+        if hasattr(semantic_memory, "mem"):
+            semantic_memory.mem.clear()
+
+        # Reset on-disk memory structure
+        memory_file.write_text("{}")
+
+        print("✅ Semantic memory cleared")
+
+        return {
+            "success": True,
+            "message": "Semantic memory cleared."
+        }
+
+    except Exception as e:
+
+        print(f"❌ Forget failed: {e}")
+
+        return {
+            "success": False,
+            "error": str(e)
+        }
+    
+        
 # ------------------------------------------------------------
 # WebSocket
 # ------------------------------------------------------------
