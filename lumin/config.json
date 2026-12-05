@@ -1,13 +1,13 @@
 {
   "ollama": {
-    "url": "http://192.168.1.205:11434",
-    "model": "phi4-mini",
+    "url": "http://192.168.1.136:11434",
+    "model": "qwen2.5vl:7b",
     "mode": "generate",
-    "embedding_model": "nomic-embed-text"
+    "embedding_model": "nomic-embed-text:latest"
   },
 
   "reasoning": {
-    "model": "phi4-mini"
+    "model": "qwen2.5-coder:7b"
   },
 
   "personalities": {
@@ -15,15 +15,17 @@
     "teacher": "prompts/teacher.txt",
     "concise": "prompts/concise.txt",
     "developer": "prompts/developer.txt",
-    "playful": "prompts/playful.txt"
+    "playful": "prompts/playful.txt",
+    "designer": "prompts/designer.txt"
   },
 
-  "model_personality_map": {
-    "phi4-mini": "developer",
-    "phi3:medium": "teacher",
-    "qwen2.5:7b": "concise",
-    "mistral:7b": "default"
-  },
+"model_personality_map": {
+    "qwen2.5vl:7b": "default",
+    "qwen2.5-coder:7b": "developer",
+    "qwen3:8b": "teacher",
+    "ornith-1.5:9b": "playful",
+    "bonsai-2:27b": "designer"
+},
 
   "rag": {
     "enabled": true,
@@ -77,7 +79,7 @@
     "web": {
       "theme": "dark",
       "animations": true,
-      "default_model": "phi4-mini",
+      "default_model": "qwen2.5vl:7b",
       "show_reasoning_panel": true
     }
   },
