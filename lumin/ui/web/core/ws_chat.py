@@ -99,6 +99,18 @@ async def chat_ws(
                 transcript += f"{m['role'].capitalize()}: {m['content']}\n"
             transcript += "Assistant:"
 
+            print("=" * 60)
+            print(f"Messages: {len(state.conversations[session_id])}")
+            print(f"Memory Context Length: {len(memory_context)}")
+            print(f"Transcript Length: {len(transcript)}")
+
+            for m in state.conversations[session_id][-8:]:
+                print(
+                    f"{m['role']} chars={len(m['content'])}"
+                )
+
+            print("=" * 60)
+
             payload = {
                 "model": model_name,
                 "prompt": transcript,
@@ -114,16 +126,26 @@ async def chat_ws(
 
                 full_reply = ""
                 for line in r.iter_lines():
+
                     if not line:
                         continue
+
                     try:
                         chunk = json.loads(line.decode("utf-8"))
                     except Exception:
                         continue
+
+                    if chunk.get("done"):
+                        print("OLLAMA DONE")
+                        break
+
                     token = chunk.get("response", "")
+
                     if not token:
                         continue
+
                     full_reply += token
+
                     await ws.send_json({
                         "session": session_id,
                         "reply": token,
