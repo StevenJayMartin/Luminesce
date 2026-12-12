@@ -1,14 +1,15 @@
 import json
 import requests
 
+
 REASONING_PROMPT = """
-You are a reasoning engine. Respond ONLY with valid JSON.
-{
-  "thought": "string",
-  "intent": "string",
-  "plan": ["string"],
-  "decision": "none | respond | call_tool"
-}
+Return JSON only.
+
+Fields:
+thought
+intent
+plan
+decision
 """
 
 def tolerant_json_extract(raw: str) -> dict | None:
@@ -36,13 +37,39 @@ def sanitize_reasoning(parsed: dict) -> dict:
 
 def run_reasoning_module(config: dict, user_message: str) -> dict:
     try:
+        
         payload = {
             "model": config["reasoning"]["model"],
-            "prompt": f"{REASONING_PROMPT}\nUser message: {user_message}\nJSON:",
+            "prompt": f"User message: {user_message}",
             "stream": False,
+            "format": {
+                "type": "object",
+                "properties": {
+                    "thought": {"type": "string"},
+                    "intent": {"type": "string"},
+                    "plan": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    },
+                    "decision": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "thought",
+                    "intent",
+                    "plan",
+                    "decision"
+                ]
+            }
         }
+        
         r = requests.post(f"{config['ollama']['url']}/api/generate", json=payload)
         raw = r.json().get("response", "").strip()
+        
+        print("RAW REASONING:")
+        print(raw)
+
         parsed = tolerant_json_extract(raw)
         if parsed:
             return sanitize_reasoning(parsed)

@@ -226,7 +226,16 @@ import ollama
 async def analyze_image(
     file: UploadFile = File(...)
 ):
+    vision_model = (
+        config.get("vision", {})
+              .get("model", "llava")
+    )
+
+    ollama_url = config["ollama"]["url"]
+
     print(f"Received image: {file.filename}")
+    print(f"Vision model: {vision_model}")
+    print(f"Ollama URL: {ollama_url}")
 
     suffix = (
         os.path.splitext(file.filename)[1]
@@ -243,8 +252,12 @@ async def analyze_image(
 
     try:
 
-        response = ollama.chat(
-            model="llava",
+        client = ollama.Client(
+            host=ollama_url
+        )
+
+        response = client.chat(
+            model=vision_model,
             messages=[
                 {
                     "role": "user",
@@ -259,11 +272,20 @@ async def analyze_image(
             "reply": response["message"]["content"]
         }
 
+    except Exception as e:
+
+        print(f"Vision Error: {e}")
+
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
     finally:
 
         if os.path.exists(temp_path):
             os.remove(temp_path)
-    
+        
 from pathlib import Path
 import json
 

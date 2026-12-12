@@ -34,6 +34,14 @@ async def chat_ws(
             if not text:
                 continue
 
+            reasoning = run_reasoning_module(
+                config,
+                text
+            )
+
+            print("REASONING:")
+            print(json.dumps(reasoning, indent=2))
+
             model_name = state.current_model
 
             personality_name = state.current_personality
@@ -125,6 +133,7 @@ async def chat_ws(
                 )
 
                 full_reply = ""
+
                 for line in r.iter_lines():
 
                     if not line:
@@ -149,15 +158,23 @@ async def chat_ws(
                     await ws.send_json({
                         "session": session_id,
                         "reply": token,
-                        "reasoning": None,
                         "stream": True,
                     })
 
-                state.conversations[session_id].append({"role": "assistant", "content": full_reply})
+
+                # --------------------------------------------------
+                # Finalize response
+                # --------------------------------------------------
+
+                state.conversations[session_id].append({
+                    "role": "assistant",
+                    "content": full_reply
+                })
+
                 await ws.send_json({
                     "session": session_id,
                     "reply": "",
-                    "reasoning": None,
+                    "reasoning": reasoning,
                     "stream": False,
                 })
 
