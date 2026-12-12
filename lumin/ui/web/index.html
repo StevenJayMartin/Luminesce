@@ -68,16 +68,32 @@
         }
 
         .bubble-user {
-            background: #2563eb;
+            background: rgba(30, 41, 59, 0.90);
+
             color: #ffffff;
 
-            padding: 0.6rem 1rem;
-            border-radius: 0.75rem;
+            padding: 10px;
 
-            max-width: 60rem;
+            border-radius: 16px;
 
-            font-size: 0.95rem;
-            white-space: pre-wrap;
+            width: fit-content;
+            max-width: 380px;
+
+            border: 1px solid rgba(100,180,255,0.20);
+
+            box-shadow:
+                0 0 12px rgba(0,150,255,0.12),
+                0 6px 20px rgba(0,0,0,0.35);
+
+            margin-bottom: 12px;
+        }
+
+        .bubble-user img:hover {
+            transform: scale(1.01);
+
+            box-shadow:
+                0 0 20px rgba(96,165,250,0.25),
+                0 8px 25px rgba(0,0,0,0.35);
         }
 
         .bubble-assistant {
@@ -96,6 +112,7 @@
             word-wrap: break-word;
             overflow-wrap: break-word;
         }
+
 
         /* Code blocks */
 
@@ -199,6 +216,32 @@
             display: none;
         }
 
+        /* Vision within bubble */
+        .bubble-user img {
+            display: block;
+            max-width: 340px;
+            width: 100%;
+            height: auto;
+
+            border-radius: 14px;
+
+            border: 1px solid rgba(100,180,255,0.25);
+
+            box-shadow:
+                0 0 12px rgba(0,150,255,0.15),
+                0 6px 24px rgba(0,0,0,0.35);
+
+            transition: all 0.2s ease;
+        }
+
+        .bubble-user img:hover {
+            transform: scale(1.01);
+
+            box-shadow:
+                0 0 18px rgba(0,180,255,0.25),
+                0 8px 32px rgba(0,0,0,0.45);
+        }
+
         #brain-panel {
             font-family: "Inter", "Segoe UI", sans-serif;
         }
@@ -299,6 +342,10 @@
                 Forget Everything
             </button>
         </div>
+        <label>
+            <input type="checkbox" id="webSearch">
+            Web Search
+        </label>
     </aside>
 
     <!-- THINKING WAITING -->
@@ -412,7 +459,17 @@ function sendMessage() {
     const input = document.getElementById("chat-input");
     const text = input.value.trim();
     if (!text) return;
+
+    const webSearch =
+        document.getElementById("webSearch")?.checked || false;
+
+    console.log(
+        "Web Search:",
+        webSearch
+    );
+
     window.wsSend(text);
+
     input.value = "";
 }
 
@@ -474,19 +531,51 @@ function openFilePicker() {
     document.getElementById("file-input").click();
 }
 
+/* Upload txt or vision Files */
 async function uploadSelectedFile() {
     const fileInput = document.getElementById("file-input");
     const file = fileInput.files[0];
 
     if (!file) return;
 
+    const chat = document.getElementById("chat-window");
+    const name = file.name.toLowerCase();
+
+    //
+    // USER IMAGE BUBBLE
+    //
+    if (
+        name.endsWith(".png")  ||
+        name.endsWith(".jpg")  ||
+        name.endsWith(".jpeg") ||
+        name.endsWith(".webp")
+    ) {
+        const userBubble = document.createElement("div");
+
+        // user bubble class is bubble-user
+        userBubble.className = "bubble-user";
+
+        const img = document.createElement("img");
+
+        // Browser-memory image preview
+        img.src = URL.createObjectURL(file);
+
+        img.style.maxWidth = "300px";
+        img.style.height = "auto";
+        img.style.borderRadius = "10px";
+        img.style.display = "block";
+
+        userBubble.appendChild(img);
+
+        chat.appendChild(userBubble);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
     showThinkingBubble();
 
     try {
         const formData = new FormData();
         formData.append("file", file);
-
-        const name = file.name.toLowerCase();
 
         let endpoint;
 
@@ -508,22 +597,34 @@ async function uploadSelectedFile() {
 
         const data = await res.json();
 
-        const chat = document.getElementById("chat-window");
+        removeThinkingBubble();
 
         const bubble = document.createElement("div");
-        bubble.className = "bubble-assistant";
+        bubble.className = "msg assistant";
+
         bubble.textContent = data.reply;
 
         chat.appendChild(bubble);
         chat.scrollTop = chat.scrollHeight;
 
-    } finally {
+    } catch (err) {
+
         removeThinkingBubble();
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg assistant";
+
+        bubble.textContent = `Upload failed: ${err}`;
+
+        chat.appendChild(bubble);
+    }
+    finally {
         fileInput.value = "";
     }
 }
 
-/* NEW: Speak Chat Input */
+
+/* Speak Chat Input */
 function speakChatInput() {
     const text = document.getElementById("chat-input").value.trim();
     if (!text) return;

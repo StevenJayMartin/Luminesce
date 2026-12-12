@@ -23,7 +23,11 @@ function showThinkingBubble() {
 
 function removeThinkingBubble() {
     console.log("REMOVE THINKING");
-    return;
+
+    if (thinkingBubble) {
+        thinkingBubble.remove();
+        thinkingBubble = null;
+    }
 }
 
 function connectWebSocket() {
@@ -113,8 +117,15 @@ window.wsSend = function (text) {
 
     showThinkingBubble();
 
-    ws.send(JSON.stringify({ text }));
+    const webSearch =
+    document.getElementById("webSearch")?.checked || false;
+
+    ws.send(JSON.stringify({
+        text,
+        web_search: webSearch
+    }));
 };
+
 
 document.addEventListener("DOMContentLoaded", () => {
     connectWebSocket();

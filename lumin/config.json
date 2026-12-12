@@ -7,7 +7,8 @@
   },
 
   "reasoning": {
-    "model": "qwen2.5-coder:7b"
+      "enabled": false,
+      "model": "qwen2.5-coder:7b"
   },
 
   "personalities": {

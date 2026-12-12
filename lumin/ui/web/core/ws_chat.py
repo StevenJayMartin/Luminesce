@@ -28,16 +28,41 @@ async def chat_ws(
     })
 
     try:
+        
         while True:
             data = await ws.receive_json()
+            
+            print(data)
+            
+            web_search = data.get("web_search", False)
+
+            print(f"WEB_SEARCH={web_search}")
+
+            if web_search:
+                await ws.send_json({
+                    "session": session_id,
+                    "reply": "WEB SEARCH ENABLED",
+                    "stream": False,
+                })
+                continue
+
             text = data.get("text", "").strip()
+
             if not text:
                 continue
 
-            reasoning = run_reasoning_module(
-                config,
-                text
-            )
+            if config.get("reasoning", {}).get("enabled", True):
+                reasoning = run_reasoning_module(
+                    config,
+                    text
+                )
+            else:
+                reasoning = {
+                    "thought": "Reasoning disabled",
+                    "intent": "none",
+                    "plan": [],
+                    "decision": "respond"
+                }
 
             print("REASONING:")
             print(json.dumps(reasoning, indent=2))
@@ -178,10 +203,12 @@ async def chat_ws(
                     "stream": False,
                 })
 
-            except Exception:
+            except Exception as e:
+                print(f"CHAT ERROR: {e}")
+
                 await ws.send_json({
                     "session": session_id,
-                    "reply": "Error contacting model.",
+                    "reply": f"Error contacting model: {e}",
                     "stream": False,
                 })
 
