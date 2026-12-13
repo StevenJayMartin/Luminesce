@@ -5,6 +5,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from .personality import load_personality_prompt
 from .classifier import classify_memory
 from .reasoning import run_reasoning_module
+from .web_search import search_web
 from .semantic_memory import LuminSemanticMemory
 import lumin.ui.web.models.state as state
 
@@ -29,27 +30,30 @@ async def chat_ws(
 
     try:
         
+        
         while True:
             data = await ws.receive_json()
-            
+
             print(data)
-            
+
             web_search = data.get("web_search", False)
 
             print(f"WEB_SEARCH={web_search}")
-
-            if web_search:
-                await ws.send_json({
-                    "session": session_id,
-                    "reply": "WEB SEARCH ENABLED",
-                    "stream": False,
-                })
-                continue
 
             text = data.get("text", "").strip()
 
             if not text:
                 continue
+
+            web_context = ""
+
+            if web_search:
+                web_context = search_web(text)
+
+                print("=" * 60)
+                print("WEB CONTEXT:")
+                print(web_context)
+                print("=" * 60)
 
             if config.get("reasoning", {}).get("enabled", True):
                 reasoning = run_reasoning_module(
@@ -63,7 +67,7 @@ async def chat_ws(
                     "plan": [],
                     "decision": "respond"
                 }
-
+        
             print("REASONING:")
             print(json.dumps(reasoning, indent=2))
 
@@ -120,14 +124,22 @@ async def chat_ws(
                 continue
 
             state.conversations[session_id].append({"role": "user", "content": text})
+            
             memory_context = semantic_memory.build_context(session_id)
+
+            print("=" * 60)
+            print("WEB CONTEXT:")
+            print(web_context)
+            print("=" * 60)
 
             transcript = (
                 personality_prompt.strip()
                 + "\n\n"
                 + memory_context
+                + web_context
                 + "Conversation:\n"
             )
+                            
             for m in state.conversations[session_id][-8:]:
                 transcript += f"{m['role'].capitalize()}: {m['content']}\n"
             transcript += "Assistant:"
