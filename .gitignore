@@ -7,6 +7,9 @@ venv/
 ENV/
 env/
 
+# Sandbox
+lumin/sandbox/*images/*
+
 # Piper
 piper/
 

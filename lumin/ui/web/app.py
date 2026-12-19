@@ -38,9 +38,8 @@ semantic_memory = LuminSemanticMemory(
 )
 
 stt = SpeechToText(
-    "lumin/models/vosk-model-small-en-us-0.15"
+    config["voice"]["vosk_model_path"]
 )
-
 
 # ------------------------------------------------------------
 # FastAPI app

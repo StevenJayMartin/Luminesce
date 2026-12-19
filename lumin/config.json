@@ -1,14 +1,18 @@
 {
   "ollama": {
-    "url": "http://192.168.1.136:11434",
-    "model": "qwen2.5vl:7b",
+    "url": "http://192.168.1.205:11434",
+    "model": "llama3:latest",
     "mode": "generate",
     "embedding_model": "nomic-embed-text:latest"
   },
 
   "reasoning": {
       "enabled": false,
-      "model": "qwen2.5-coder:7b"
+      "model": "llama3:latest"
+  },
+
+  "vision": {
+    "model": "mimo-v2.6"
   },
 
   "personalities": {
@@ -20,12 +24,12 @@
     "designer": "prompts/designer.txt"
   },
 
-"model_personality_map": {
-    "qwen2.5vl:7b": "default",
-    "qwen2.5-coder:7b": "developer",
-    "qwen3:8b": "teacher",
+  "model_personality_map": {
+    "llama3:latest": "default",
+    "stable-code:3b": "developer",
     "ornith-1.5:9b": "playful",
-    "bonsai-2:27b": "designer"
+    "mimo-v2.6:latest": "designer",
+    "granite3.3:latest": "teacher"
 },
 
   "rag": {
@@ -50,7 +54,7 @@
 
   "voice": {
     "mic_device": 1,
-    "vosk_model_path": "C:\\HOME_Scripts\\Luminesce\\lumin\\models\\vosk\\vosk-model-small-en-us-0.15",
+    "vosk_model_path": "lumin/models/vosk/vosk-model-small-en-us-0.15",
     "silence_threshold": 2000,
     "silence_duration": 1.5,
     "listen_mode": "push_to_talk",
@@ -80,8 +84,8 @@
     "web": {
       "theme": "dark",
       "animations": true,
-      "default_model": "qwen2.5vl:7b",
-      "show_reasoning_panel": true
+      "default_model": "llama3:latest",
+      "show_reasoning_panel": false
     }
   },
 
