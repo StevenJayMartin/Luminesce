@@ -1,148 +1,71 @@
-# Configuration
+# Configuration (FastAPI Web UI)
 
-Luminesce uses a single JSON configuration file.
+This page covers **Luminesce Web UI** configuration, not the legacy Textual TUI. Some configuration keys and defaults have yet to be verified against the current source code; do not copy the old `lumin/config.json` example into a new installation.
 
----
+## Start the Web UI
 
-## Example Configuration
+From the Luminesce repository root with the Python environment activated:
 
-```
-llm:
-  model: "llama3"
-
-voice:
-  listen_mode: "push_to_talk"
-  stt_model: "vosk-model-small-en-us-0.15"
-
-tts:
-  enabled: true
-  voice: "en_US-ryan-medium"
-
-mcp:
-  server_cmd:
-    - python
-    - lumin/mcp/mcp_server.py
-  cwd: lumin/mcp
-
-rag:
-  enabled: true
-  storage_path: "lumin/rag/data"
-```
-
----
-
-## Sections
-
-### LLM
-Controls Ollama model and personality.
-
-### Voice
-Controls STT and wake‑word behavior.
-
-### TTS
-Controls Piper voice output.
-
-### MCP
-Controls JSON‑RPC subprocess tools.
-
-### RAG
-Controls ingestion and vector search.
-
----
-
-## Editing Configuration
-
-Edit:
-
-```
-lumin/config.json
-
-{
-  "ollama": {
-    "url": "http://192.168.1.205:11434",
-    "model": "llama3.2",
-    "mode": "chat"
-  },
-  "personalities": {
-    "default": "prompts/default.txt",
-    "teacher": "prompts/teacher.txt",
-    "concise": "prompts/concise.txt",
-    "developer": "prompts/developer.txt",
-    "playful": "prompts/playful.txt"
-  },
-  "model_personality_map": {
-     "llama3.2": "developer",
-     "phi3:medium": "teacher",
-     "qwen2.5:7b": "concise",
-     "mistral:7b": "default"
-  },
-  "voice": {
-    "mic_device": 1,
-    "vosk_model_path": "C:\\HOME_Scripts\\Luminesce\\lumin\\models\\vosk\\vosk-model-small-en-us-0.15",
-    "silence_threshold": 2000,
-    "silence_duration": 1.5,
-    "listen_mode": "push_to_talk",
-    "tts_enabled": true,
-    "wake_words": ["hey lumin", "lumin"],
-    "stop_words": ["stop", "cancel"],
-    "clear_words": ["clear that", "reset"],
-    "listen_again_words": ["listen again", "start over"]
-  },
-    "rag": {
-    "enabled": true,
-    "url": "http://192.168.1.205:8001/rag"
-  },
-  "tts": {
-    "enabled": false,
-    "engine": "piper",
-    "piper_path": "C:/HOME_Scripts/Luminesce/piper/piper.exe",
-    "model_path": "models/en_US-ryan-low.onnx",
-    "voice": "en_US-ryan-low"
-  },
-
-  "mcp": {
-    "server_cmd": [
-      "C:/HOME_Scripts/Luminesce/venv/Scripts/python.exe",
-      "C:/HOME_Scripts/Luminesce/lumin/mcp/mcp_server.py"
-    ],
-    "cwd": "C:/HOME_Scripts/Luminesce/lumin/mcp"
-  },
-
-  "tools": {
-    "enabled": true,
-    "list": ["duckduckgo_search"],
-    "search_engine": "duckduckgo"
-  },
-
-  "ui": {
-    "stream_to_terminal": true,
-    "theme": "dark",
-    "animations": true,
-
-    "mode": "auto",      
-    "width": "auto"
-  },
-
-  "api": {
-    "enabled": false,
-    "host": "0.0.0.0",
-    "port": 8000
-  }
-}
-
-```
-
-### or provide a custom config path when launching.
-
-```
-ui/tui
-(venv) PS C:\HOME_Scripts\Luminesce> ...
-python -m lumin.main --model="mistral:7b" --llm-mode=chat --config="lumin/config.json"
-
-ui/web
-(venv) sjm@pop-os:~/Luminesce$ ...
+```bash
 uvicorn lumin.ui.web.app:app --host 0.0.0.0 --port 8000
 ```
 
-### email: stevenjaymartin@gmail.com
+This is the startup command recorded in the previous documentation. **Verify that `lumin.ui.web.app:app` remains the current ASGI entry point before treating it as canonical.** Binding to `0.0.0.0` makes the service accessible on the local network; restrict access to trusted clients.
 
+## What to Configure and Verify
+
+| Area | Expected role | Source-code check needed |
+| --- | --- | --- |
+| Ollama | Local model API and selectable language/vision models | Current endpoint setting, model discovery, defaults |
+| Web UI | FastAPI routes, browser chat and streaming | Actual entry point, host, port and WebSocket/HTTP transport |
+| STT | Vosk speech recognition | Actual model location and loading mechanism |
+| TTS | Melo/VITS ONNX speech synthesis | Current voice settings, model path and dependencies |
+| RAG | Retrieval from ingested documents / FAISS | Separate-service URL or in-process access, enable switch |
+| Semantic memory | Context for conversations | Actual storage and enable/disable settings |
+| Web search | Optional retrieved search context | Actual toggle, implementation and configuration |
+| Vision | Image-upload model workflow | Model selection and image processing settings |
+
+**Do not assume** every row is configured in a single JSON file. Check the current Web UI modules and deployment environment for the actual source of each setting.
+
+## Known Deployment Note: ONNX Model Link
+
+The established working layout expects this symbolic link at the repository root:
+
+```text
+~/Luminesce/model.onnx -> lumin/models/onnx/model.onnx
+```
+
+Create it from the repository root if the target file exists:
+
+```bash
+cd ~/Luminesce
+ln -s lumin/models/onnx/model.onnx model.onnx
+```
+
+Do not overwrite an existing file or symlink without checking it first (`ls -l model.onnx`).
+
+## Client Microphone Permissions
+
+Windows clients using Edge may need a secure-context workaround for testing a LAN HTTP origin. See [`client_microphone_setup.md`](client_microphone_setup.md). HTTPS is preferred for long-term use.
+
+## Legacy Configuration: Do Not Reuse Unchecked
+
+Previous documentation showed a mixture of YAML-like settings and `lumin/config.json` with Windows paths. That example mixed TUI and Web UI settings:
+
+- `piper`, `piper.exe`, and `en_US-ryan-*`: obsolete for the current Melo/VITS ONNX implementation.
+- `C:/HOME_Scripts/...`: machine-specific legacy Windows paths, not portable Linux deployment settings.
+- `mcp.server_cmd`, `tools`, `ui.stream_to_terminal`, wake-word and terminal-UI settings: legacy or unverified in the current Web UI.
+- `llama3`, `llama3.2`, and other sample model mappings: examples only, not a guaranteed installed-model list.
+- `192.168.1.205`: old example host; verify the destination before configuring. The mid-server being built is `192.168.1.196`, but its Web UI and RAG ports must be confirmed independently.
+- The old snippet contained HTML markup inside supposed JSON values and a YAML-looking example under a JSON heading, so neither was a trustworthy copy-and-paste configuration.
+
+## Verify Configuration Against the Code
+
+From the repository root, these read-only commands help locate real settings:
+
+```bash
+find lumin -type f \( -name '*.py' -o -name '*.json' -o -name '*.env' \) | sort
+rg -n 'config\.json|os\.getenv|environ|BaseSettings|OLLAMA|VOSK|ONNX|FAISS|RAG|TTS' lumin
+```
+
+Review the matching Web UI files before adding a verified configuration example here. Keep the legacy TUI setup out of this primary installation guide.
