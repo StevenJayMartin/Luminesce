@@ -1,23 +1,26 @@
-import requests
+
+from ddgs import DDGS
 
 
 def search_web(query: str) -> str:
-    """
-    Placeholder web search.
-
-    Returns text that can be injected into
-    the LLM prompt.
-    """
+    """Retrieve web results for Ollama prompt augmentation."""
 
     try:
-        return f"""
-Web Search Results:
+        results = DDGS().text(query, max_results=5)
 
-User searched for:
-{query}
+        if not results:
+            return "No web search results found.\n\n"
 
-(No real search engine connected yet.)
-"""
+        output = ["Web Search Results:"]
+
+        for result in results:
+            output.append(
+                f"\nTitle: {result.get('title', '')}"
+                f"\nURL: {result.get('href', '')}"
+                f"\nSummary: {result.get('body', '')}\n"
+            )
+
+        return "\n".join(output) + "\n"
+
     except Exception as e:
-        return f"Web search error: {e}"
-    
+        return f"Web search unavailable: {e}\n\n"
