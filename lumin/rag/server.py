@@ -1,31 +1,83 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+"""
+Luminesce RAG API v2
 
-from .ingest import ingest_url
-from .retrieval import build_augmented_prompt
+Local API for persistent knowledge ingestion and retrieval.
+"""
 
-app = FastAPI()
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
-
-class RAGRequest(BaseModel):
-    query: str
-    session: str | None = None
-
-
-class IngestRequest(BaseModel):
-    url: str
+from .database import initialize
+from .knowledge import ingest_knowledge
+from .vector_store import rebuild_index, search_knowledge
 
 
-@app.post("/rag")
-def rag_endpoint(req: RAGRequest):
-    prompt = build_augmented_prompt(req.query)
-    return {"augmented_prompt": prompt}
+app = FastAPI(title="Luminesce RAG API", version="2.0")
 
 
-@app.post("/ingest_url")
-def ingest_url_endpoint(req: IngestRequest):
+class KnowledgeRequest(BaseModel):
+    project: str = Field(min_length=1)
+    content: str = Field(min_length=1)
+    source_type: str = "worker"
+    source: str = ""
+
+
+class SearchRequest(BaseModel):
+    project: str = Field(min_length=1)
+    query: str = Field(min_length=1)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+@app.on_event("startup")
+def startup():
+    initialize()
+    rebuild_index()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "luminesce-rag"}
+
+
+@app.post("/knowledge")
+def add_knowledge_endpoint(req: KnowledgeRequest):
     try:
-        ingest_url(req.url)
-        return {"status": "ok", "url": req.url}
-    except Exception as e:
-        return {"error": str(e)}
+        record_id = ingest_knowledge(
+            project=req.project,
+            content=req.content,
+            source_type=req.source_type,
+            source=req.source,
+        )
+
+        return {
+            "status": "stored",
+            "id": record_id,
+            "project": req.project,
+        }
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
+        )
+
+
+@app.post("/search")
+def search_endpoint(req: SearchRequest):
+    try:
+        results = search_knowledge(
+            query=req.query,
+            project=req.project,
+            k=req.limit,
+        )
+
+        return {
+            "project": req.project,
+            "results": results,
+        }
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
+        )

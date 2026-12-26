@@ -1,74 +1,157 @@
+"""
+Luminesce RAG - Persistent FAISS Vector Store
+
+SQLite is authoritative.
+FAISS is a rebuildable search index.
+"""
+
+import os
+import threading
+from pathlib import Path
+
 import faiss
 import numpy as np
 
-# Embedding function
+from .database import connect
 from .embeddings import embed_text
 
-# FAISS index (nomic-embed-text = 768 dims)
+
 DIM = 768
-index = faiss.IndexFlatL2(DIM)
 
-# Metadata store
-documents = []
+STORAGE = Path("/mnt/luminesce-knowledge")
+INDEX_PATH = STORAGE / "faiss" / "knowledge.index"
 
-
-def add_vector(doc_id: str, chunk: str):
-    """
-    Embed a chunk and add it to FAISS + metadata list.
-    """
-    vec = embed_text(chunk)
-    vec = np.array(vec).astype("float32").reshape(1, -1)
-
-    index.add(vec)
-    documents.append({
-        "id": doc_id,
-        "chunk": chunk
-    })
+_lock = threading.RLock()
+_index = None
+_record_ids = []
 
 
-def add_document(doc_id: str, text: str):
-    """
-    Chunk text and add each chunk.
-    """
-    for chunk in chunk_text(text):
-        add_vector(doc_id, chunk)
+def check_storage():
+    """Verify that the knowledge SSD is mounted."""
+
+    if not STORAGE.is_mount():
+        raise RuntimeError(
+            f"Knowledge SSD is not mounted: {STORAGE}"
+        )
 
 
-def search_vectors(query: str, k: int = 5):
-    """
-    Embed query and search FAISS.
-    """
-    if index.ntotal == 0:
-        return []
+def rebuild_index():
+    """Reconstruct FAISS from persistent SQLite embeddings."""
 
-    qvec = embed_text(query)
-    qvec = np.array(qvec).astype("float32").reshape(1, -1)
+    global _index, _record_ids
 
-    distances, indices = index.search(qvec, k)
+    with _lock:
+        check_storage()
 
-    results = []
-    for idx in indices[0]:
-        if idx < len(documents):
-            results.append(documents[idx])
+        new_index = faiss.IndexFlatL2(DIM)
+        new_ids = []
 
-    return results
+        with connect() as db:
+            rows = db.execute("""
+                SELECT e.knowledge_id, e.vector
+                FROM embeddings e
+                JOIN knowledge k ON k.id = e.knowledge_id
+                WHERE e.dimensions = ?
+                  AND e.model = ?
+                ORDER BY e.knowledge_id
+            """, (DIM, "nomic-embed-text")).fetchall()
+
+        for record_id, blob in rows:
+            vector = np.frombuffer(
+                blob, dtype=np.float32
+            )
+
+            if vector.shape != (DIM,):
+                raise ValueError(
+                    f"Invalid dimensions for {record_id}"
+                )
+
+            if not np.isfinite(vector).all():
+                raise ValueError(
+                    f"Invalid embedding for {record_id}"
+                )
+
+            new_index.add(vector.reshape(1, DIM))
+            new_ids.append(record_id)
+
+        temporary = INDEX_PATH.with_suffix(".tmp")
+
+        try:
+            faiss.write_index(new_index, str(temporary))
+            os.replace(temporary, INDEX_PATH)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+        _index = new_index
+        _record_ids = new_ids
+
+        return _index.ntotal
 
 
-def chunk_text(text: str, max_len: int = 500):
-    """
-    Simple chunker: ~500 chars per chunk.
-    """
-    words = text.split()
-    chunks = []
-    current = []
+def load_index():
+    """Initialize the index from authoritative SQLite data."""
 
-    for w in words:
-        current.append(w)
-        if len(" ".join(current)) > max_len:
-            chunks.append(" ".join(current))
-            current = []
+    return rebuild_index()
 
-    if current:
-        chunks.append(" ".join(current))
 
-    return chunks
+def search_knowledge(query: str, project: str, k: int = 5):
+    """Find relevant knowledge within one project."""
+
+    if not query.strip() or not project.strip():
+        raise ValueError("Query and project are required")
+
+    k = max(1, min(int(k), 20))
+
+    with _lock:
+        if _index is None:
+            rebuild_index()
+
+        if _index.ntotal == 0:
+            return []
+
+        vector = np.asarray(
+            embed_text(query), dtype=np.float32
+        ).reshape(1, -1)
+
+        if vector.shape != (1, DIM):
+            raise ValueError("Invalid query dimensions")
+
+        if not np.isfinite(vector).all():
+            raise ValueError("Invalid query embedding")
+
+        # Search all indexed vectors, then select
+        # authorized project-specific matches.
+        distances, indices = _index.search(
+            vector, _index.ntotal
+        )
+
+        results = []
+
+        with connect() as db:
+            db.row_factory = __import__("sqlite3").Row
+
+            for idx, distance in zip(
+                indices[0], distances[0]
+            ):
+                if idx < 0:
+                    continue
+
+                record_id = _record_ids[int(idx)]
+
+                row = db.execute("""
+                    SELECT *
+                    FROM knowledge
+                    WHERE id = ? AND project = ?
+                """, (record_id, project)).fetchone()
+
+                if row is None:
+                    continue
+
+                result = dict(row)
+                result["distance"] = float(distance)
+                results.append(result)
+
+                if len(results) >= k:
+                    break
+
+        return results
