@@ -1,0 +1,24 @@
+{
+  "project": "bob",
+  "assistant_name": "Bob",
+  "business_name": "Example Pallet Workshop",
+  "industry": "pallet_manufacturing",
+  "purpose": "Assist workers with pallet production and materials.",
+  "knowledge": [
+    {
+      "content": "This example business manufactures wooden shipping pallets.",
+      "source_type": "genesis",
+      "source": "fictional-demo"
+    },
+    {
+      "content": "Workers use lumber and mechanical fasteners to assemble pallets.",
+      "source_type": "genesis",
+      "source": "fictional-demo"
+    },
+    {
+      "content": "Product specifications should be checked before selecting pallet materials.",
+      "source_type": "genesis",
+      "source": "fictional-demo"
+    }
+  ]
+}
