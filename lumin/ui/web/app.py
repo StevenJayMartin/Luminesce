@@ -12,6 +12,7 @@ from lumin.ui.web.core.ws_chat import chat_ws
 
 # Import router + dependency placeholders
 from lumin.ui.web.routes.system import router as system_router
+from lumin.ui.web.routes.genesis import router as genesis_router
 from lumin.ui.web.routes import system as system_deps
 from lumin.voice.tts_onnx import OnnxTTS
 from lumin.ui.web.core.stt import SpeechToText
@@ -159,6 +160,7 @@ def get_config_route():
 
 # Register system routes
 app.include_router(system_router)
+app.include_router(genesis_router)
 
 from fastapi import Body
 from fastapi.responses import Response
@@ -217,8 +219,8 @@ async def upload_file(
     return {
         "reply": response["message"]["content"]
     }
-    
-    
+
+
 import ollama
 
 @app.post("/api/vision")
@@ -284,7 +286,7 @@ async def analyze_image(
 
         if os.path.exists(temp_path):
             os.remove(temp_path)
-        
+
 from pathlib import Path
 import json
 
@@ -320,8 +322,8 @@ async def forget_everything():
             "success": False,
             "error": str(e)
         }
-    
-        
+
+
 # ------------------------------------------------------------
 # WebSocket
 # ------------------------------------------------------------

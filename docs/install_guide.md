@@ -1,8 +1,8 @@
 # Luminesce: Fast but Reliable Install Guide
 
-**Scope:** Pop!_OS / Linux, FastAPI Web UI. This replaces an older guide that mixed the Textual TUI, Piper, MCP, and RAG into the basic install.
+**Scope:** Pop!_OS / Linux, FastAPI Web UI. The legacy Textual TUI, MCP, and Piper are not baseline Web UI installation requirements.
 
-**Status:** A practical checklist assembled from the existing Luminesce setup. Commands marked **VERIFY** still need to be tested on a clean target machine before this is called a reproducible installation guide. Preserve successful results in `install_impatient.notes`.
+**Status (December 31, 2026):** Updated from the working Luminesce deployment. Commands marked **VERIFY** still require testing on a clean target machine. Record tested installation results in `install_impatient.notes`.
 
 ## 1. Check the host
 
@@ -12,11 +12,11 @@ command -v python3
 command -v ollama
 ```
 
-Do not enforce the old hard-coded `3.10.x or 3.11.x` check. Confirm the Python version supported by the actual dependencies; our recent runtime shows a Python 3.12 bytecode cache.
+Do not enforce an obsolete Python version check. Confirm compatibility with current dependencies; the recent runtime showed Python 3.12 bytecode caches.
 
 ## 2. Get the Luminesce repository
 
-Use the **actual repository URL**, not the old `github.com/yourname/luminesce` placeholder. On a machine where it has already been cloned:
+Use the actual repository URL, not a placeholder. On an already-cloned machine:
 
 ```bash
 cd ~/Luminesce
@@ -24,49 +24,34 @@ pwd
 ls lumin/ui/web/app.py lumin/ui/web/models/config.py lumin/config.json
 ```
 
-The last command checks that the expected Web UI files exist.
-
 ## 3. Python environment and dependencies
 
-For a clean checkout without a `venv` directory:
+For a clean checkout without `venv`:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 python --version
-```
-
-**VERIFY** `requirements.txt` against imports used by the current Web UI, STT, and ONNX/TTS implementation before using it as a complete dependency list:
-
-```bash
 python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-If a dependency is missing, document the package and version actually needed rather than guessing.
+**VERIFY:** Check `requirements.txt` against imports used by the current Web UI, Vosk STT, and ONNX TTS. Record missing packages and tested versions instead of guessing.
 
 ## 4. Ollama connection
 
-The shared configuration currently records:
-
-```text
-lumin/config.json -> ollama.url = http://192.168.1.196:11434
-```
-
-Check the configured server and installed models:
+An earlier configuration snapshot pointed `lumin/config.json` at `http://192.168.1.196:11434`. **Verify the current value rather than treating this as a fixed installation address.**
 
 ```bash
 curl -fsS http://192.168.1.196:11434/api/tags
 ollama list
 ```
 
-`ollama list` inspects models on the host where the command runs; the API check tests `.196`. Those may be different hosts.
+`ollama list` inspects models on the host where it runs, which may differ from the configured Ollama server. Do not automatically pull an outdated example model. If Ollama is managed by systemd, check `systemctl status ollama` before attempting to launch another server.
 
-Do **not** automatically pull `mistral:7b`, `llama3`, or any other old example model. Select a model that fits this machine and update the actual configuration as needed. If Ollama was installed as a Linux service, check `systemctl status ollama` before starting a second `ollama serve` process.
+## 5. Review the real configuration
 
-## 5. Review the real config
-
-The Web UI loader in `lumin/ui/web/models/config.py` resolves these paths:
+The Web UI loader in `lumin/ui/web/models/config.py` resolves:
 
 - `lumin/config.json`
 - `lumin/embed_memory.json`
@@ -74,131 +59,171 @@ The Web UI loader in `lumin/ui/web/models/config.py` resolves these paths:
 - `lumin/ui/web/index.html`
 - `lumin/ui/web/static/`
 
-Check that the main JSON file parses:
+Validate JSON:
 
 ```bash
 python -m json.tool lumin/config.json > /dev/null && echo 'config JSON OK'
 ```
 
-**Current state:** Ollama points to `.196`; RAG is **not yet running locally** and its configured URL points to `.205:8001/rag`. Do not enable or install an RAG service as part of the baseline Web UI setup. Legacy MCP/Windows/Piper values remain in the sample configuration but have not been proven to be consumed by the Web UI.
+**Current state (December 31, 2026):** The RAG API is deployed locally on `127.0.0.1:8001`, managed by `lumin-rag.service`. SQLite stores authoritative knowledge on the mounted knowledge SSD, with FAISS providing semantic retrieval. Genesis CLI imports and read-only Genesis Web API operations have been tested. Genesis Web imports remain disabled, and Web Chat does not yet automatically retrieve persistent RAG knowledge. Verify the current Ollama URL and any old `.205` RAG configuration references before use. Legacy MCP/Windows/Piper values are not established Web UI requirements.
 
 ## 6. Voice assets
 
 ### Vosk STT
 
-The configuration currently names:
+The configuration has named:
 
 ```text
 lumin/models/vosk/vosk-model-small-en-us-0.15
 ```
-
-Inspect it and confirm the package is installed:
 
 ```bash
 ls -ld lumin/models/vosk/vosk-model-small-en-us-0.15
 python -c 'import vosk; print("Vosk import OK")'
 ```
 
-**VERIFY:** model loading and recording through the actual browser workflow.
+**VERIFY:** Browser microphone capture and transcription on the target machine.
 
 ### Melo/VITS ONNX TTS
 
-**Do not install Piper.** Current speech output uses the Melo/VITS ONNX implementation, whose runtime dependencies must be verified against source code.
-
-A working-machine setup uses a root-level link:
-
-```text
-~/Luminesce/model.onnx -> lumin/models/onnx/model.onnx
-```
-
-Check before creating anything:
+**Do not install Piper.** Current speech output uses the Melo/VITS ONNX implementation. Check the model and root-level symbolic link:
 
 ```bash
 ls -l lumin/models/onnx/model.onnx model.onnx
 ```
 
-Only when the target model exists and no `model.onnx` path already exists:
+If the target exists and `model.onnx` does not already exist:
 
 ```bash
 ln -s lumin/models/onnx/model.onnx model.onnx
 ```
 
-**VERIFY:** browser TTS playback, model path behavior, and voice assets.
+Expected link: `~/Luminesce/model.onnx -> lumin/models/onnx/model.onnx`.
+
+**VERIFY:** ONNX runtime dependencies, voice assets, and browser playback.
 
 ## 7. Run the Web UI
 
-Use the startup command already recorded in the project documentation:
+For manual testing when the systemd Web service is stopped:
 
 ```bash
 cd ~/Luminesce
 source venv/bin/activate
-uvicorn lumin.ui.web.app:app --host 0.0.0.0 --port 8000
+python3 -m uvicorn lumin.ui.web.app:app --host 0.0.0.0 --port 8000
 ```
 
-For a browser on the same machine, try `http://localhost:8000`. For a trusted LAN client, use `http://192.168.1.196:8000` **if** this application is actually running on `.196` and port `8000` is reachable.
-
-Access restricted to trusted LAN clients is recommended when using HTTP.
+Open `http://localhost:8000` on the host. For a trusted LAN client, use the actual server IP, not an assumed `.196` address. Binding to `0.0.0.0` listens on all interfaces; restrict access with host and network firewall rules. **Do not expose the current Web UI to the public Internet or bridge it from the DMZ.**
 
 ## 8. Baseline smoke tests
 
 1. Open the browser UI.
 2. Select an installed Ollama model.
 3. Send `hello` and confirm a response.
-4. Test image upload with an available compatible vision model.
-5. Test Vosk microphone input and Melo/VITS ONNX audio output independently.
-6. Return to web-search integration after the baseline works. **RAG remains a later phase.**
+4. Test image upload using an available compatible vision model.
+5. Test Vosk microphone input and Melo/VITS ONNX audio output separately.
+6. Check RAG health: `curl -fsS http://127.0.0.1:8001/health`.
+7. Check Genesis project discovery: `curl -fsS http://127.0.0.1:8000/api/genesis/projects`.
+8. Check read-only preview: `curl -fsS http://127.0.0.1:8000/api/genesis/preview/bob` (when `genesis/bob.json` exists).
 
-For Windows/Edge microphone testing across LAN HTTP, see [`client_microphone_setup.md`](client_microphone_setup.md). The insecure-origin flag is a development workaround; prefer HTTPS for a permanent deployment.
+Persistent RAG ingestion and retrieval are working separately; **Web Chat-to-RAG prompt augmentation is not yet implemented**. Continue optional web-search testing independently of baseline chat.
 
-## 9. Optional systemd service for the Web UI
+For Windows/Edge microphone issues, see [`voice/client_microphone_setup.md`](voice/client_microphone_setup.md). Browser insecure-origin flags are development workarounds, not production security.
 
-**VERIFY the working manual launch first.** The following is a **template**, not a tested drop-in unit. Adapt the account, locations, permissions, and chosen port.
+## 9. Web UI systemd service and Genesis administrator configuration
 
-Save as `/etc/systemd/system/luminesce-web.service`:
+**Tested on Pop!_OS, December 31, 2026.** The actual service is `lumin-web.service`, not `luminesce-web.service`.
+
+Service file: `/etc/systemd/system/lumin-web.service`
 
 ```ini
 [Unit]
-Description=Luminesce FastAPI Web UI
-After=network-online.target
-Wants=network-online.target
+Description=Lumin Web UI
+After=network.target
 
 [Service]
 Type=simple
 User=sjm
 WorkingDirectory=/home/sjm/Luminesce
 ExecStart=/home/sjm/Luminesce/venv/bin/uvicorn lumin.ui.web.app:app --host 0.0.0.0 --port 8000
-Restart=on-failure
-RestartSec=3
+Restart=always
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-After verifying the file paths and that the service user has access to the project:
+Adapt the username, paths, and network restrictions for each host. After creating the unit:
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now luminesce-web.service
-systemctl status luminesce-web.service
-journalctl -u luminesce-web.service -n 50 --no-pager
+sudo systemctl enable --now lumin-web.service
+systemctl status lumin-web.service --no-pager
+sudo journalctl -u lumin-web.service -n 50 --no-pager
 ```
 
-**Do not enable `luminesce-rag` or `luminesce-mcp` as part of this install.** Neither is currently a verified requirement for the Web UI.
+### Genesis administrator key
 
-## 10. Troubleshooting checklist
+Create a protected directory and generate a new random key **on each installation**:
 
-- **Ollama unavailable:** Confirm the configured URL, `/api/tags` response, service status and LAN binding.
-- **Web UI won't start:** Read the traceback. Confirm the venv, dependencies, entry point and paths.
-- **Microphone denied:** Check Windows permissions, Edge site permission and secure context.
-- **TTS silent:** Verify the ONNX model file/link and the actual Melo/VITS implementation; do not troubleshoot Piper.
-- **RAG unavailable:** Expected until local RAG deployment is intentionally completed.
-- **Web search unavailable:** Continue integration/testing separately rather than blocking baseline chat.
+```bash
+sudo install -d -m 700 /etc/luminesce
+sudo bash -c 'umask 077; printf "LUMIN_GENESIS_ADMIN_KEY=%s\n" "$(openssl rand -hex 32)" > /etc/luminesce/web-admin.env'
+sudo stat -c '%a %U:%G %n' /etc/luminesce/web-admin.env
+```
+
+Expected permissions: `600 root:root /etc/luminesce/web-admin.env`. Never commit or print the real key.
+
+Create the service override:
+
+```bash
+sudo systemctl edit lumin-web.service
+```
+
+Add:
+
+```ini
+[Service]
+EnvironmentFile=/etc/luminesce/web-admin.env
+```
+
+Activate and verify:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart lumin-web.service
+systemctl status lumin-web.service --no-pager
+```
+
+**Verified authorization behavior:** Missing key configuration returned HTTP 503; missing request credentials returned HTTP 403; correct key and matching confirmation passed authorization but returned `"Import not yet enabled."` No Web API import was performed. See [`genesis_usage.md`](genesis_usage.md) for the complete tested workflow.
+
+**Security:** The current Web UI uses HTTP. Send administrator credentials only over loopback for now; an API key is not a substitute for HTTPS. Do not forward ports or bridge the DMZ into Luminesce. LAN access also requires appropriate controls. The existing Web UI's other state-changing routes need a separate authorization review.
+
+## 10. RAG service and troubleshooting
+
+The current RAG service is `lumin-rag.service` and uses the local API on port 8001. Do not launch a second Uvicorn process on the same port.
+
+```bash
+systemctl status lumin-rag.service --no-pager
+curl -fsS http://127.0.0.1:8001/health
+```
+
+For full RAG installation and storage prerequisites, use [`rag_install.md`](rag_install.md). The database checks that `/mnt/luminesce-knowledge` is mounted before connecting. Do not silently substitute the OS disk.
+
+- **Ollama unavailable:** Confirm the configured URL, `/api/tags`, service status, and network binding.
+- **Web UI won't start:** Check journal output, venv, dependencies, entry point, and model paths.
+- **Microphone denied:** Check Windows/Edge permissions and secure-context requirements.
+- **TTS silent:** Verify the ONNX model and symlink, not Piper.
+- **RAG unavailable:** Check `lumin-rag.service`, port 8001, and knowledge SSD mount.
+- **Genesis import 503:** Administrator key environment is not configured.
+- **Genesis import 403:** Administrator key was not supplied or did not match.
+- **Genesis import accepted but not stored:** Expected until the Web import implementation is enabled.
+- **Web search unavailable:** Continue integration/testing separately from baseline chat.
 
 ## Documentation follow-up
 
-- Compare all operational commands against a fresh installation and record passing results in `install_impatient.notes`.
-- Link installation, configuration, client microphone, models, and voice notes from the root `README.md`.
-- Keep legacy TUI/MCP knowledge for selective migration, not as required installation steps.
+- Test a fresh installation and record verified commands in `install_impatient.notes`.
+- Link installation, configuration, RAG, Genesis, microphone, models, and voice documentation from root `README.md`.
+- Keep legacy TUI/MCP knowledge for selective migration, not as installation prerequisites.
+- Review and remove empty duplicate documentation placeholders only after checking inbound links.
 
 ## External references
 
