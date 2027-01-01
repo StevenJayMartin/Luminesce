@@ -149,9 +149,15 @@ def import_genesis_project(req: GenesisImportRequest):
             detail="Project confirmation does not match"
         )
 
-    # Database import deliberately disabled for now.
+
+    # Reuse the existing Genesis preview validation.
+    package = preview_project(req.project)
+
+    # Database import remains disabled until validation is tested.
     return {
         "success": False,
         "project": req.project,
-        "message": "Confirmation accepted. Import not yet enabled."
+        "validated": True,
+        "knowledge_count": package["knowledge_count"],
+        "message": "Genesis validated. Import not yet enabled."
     }
