@@ -12,6 +12,57 @@ command -v python3
 command -v ollama
 ```
 
+### Verified reference environment
+
+The working Luminesce installation was tested with:
+
+- OS: Pop!_OS 24.04 LTS
+- Ubuntu base: Noble (24.04)
+- Python: 3.12.3
+- ONNX Runtime: 1.32.0
+- Installation directory: `/home/sjm/Luminesce`
+- LAN address: `192.168.1.196`
+
+### Reference GPU configuration
+
+The working Luminesce host uses:
+
+- NVIDIA Tesla M60 (two GPU devices)
+- 8 GB VRAM per device
+- NVIDIA driver 580.178.04
+- Driver-reported CUDA version 13.0
+
+Verify GPU detection using:
+
+(venv) sjm@pop-os:~/Luminesce$ nvidia-smi
+Fri Jan  1 11:37:42 2027
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla M60                      Off |   00000000:03:00.0 Off |                  Off |
+| N/A   32C    P8             14W /  150W |       2MiB /   8192MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla M60                      Off |   00000000:04:00.0 Off |                  Off |
+| N/A   26C    P8             13W /  150W |       2MiB /   8192MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+These values describe the reference installation.
+Adapt usernames, paths, and network addresses for other machines.
+
 Do not enforce an obsolete Python version check. Confirm compatibility with current dependencies; the recent runtime showed Python 3.12 bytecode caches.
 
 ## 2. Get the Luminesce repository
