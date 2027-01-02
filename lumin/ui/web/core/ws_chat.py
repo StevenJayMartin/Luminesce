@@ -1,5 +1,7 @@
+
 import json
 import uuid
+import logging
 import requests
 from fastapi import WebSocket, WebSocketDisconnect
 from .personality import load_personality_prompt
@@ -8,6 +10,71 @@ from .reasoning import run_reasoning_module
 from .web_search import search_web
 from .semantic_memory import LuminSemanticMemory
 import lumin.ui.web.models.state as state
+
+logger = logging.getLogger("uvicorn.error")
+
+def retrieve_project_knowledge(
+    config: dict,
+    project: str,
+    query: str,
+) -> str:
+    """Retrieve project-specific knowledge from the local RAG service."""
+
+    if not project:
+        return ""
+
+    try:
+
+        rag_config = config.get("rag", {})
+
+        if not rag_config.get("enabled", False):
+            return ""
+
+        rag_url = rag_config.get("url", "").rstrip("/")
+
+        if not rag_url:
+            return ""
+
+        response = requests.post(
+            f"{rag_url}/search",
+            json={
+                "project": project,
+                "query": query,
+                "limit": 5,
+            },
+            timeout=10,
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        results = data.get("results", [])
+
+        logger.info(
+            "RAG SEARCH project=%s records=%d",
+            project,
+            len(results),
+        )
+
+        if not results:
+            return ""
+
+        lines = ["\nRelevant project knowledge:\n"]
+
+        for record in results:
+            content = record.get("content", "")
+            if content:
+                lines.append(f"- {content}\n")
+
+        return "".join(lines)
+
+    except (requests.RequestException, ValueError) as error:
+        logger.warning(
+            "RAG SEARCH FAILED project=%s error_type=%s",
+            project,
+            type(error).__name__,
+        )
+        return ""
 
 async def chat_ws(
     ws: WebSocket,
@@ -29,12 +96,17 @@ async def chat_ws(
     })
 
     try:
-        
-        
+
+
         while True:
             data = await ws.receive_json()
 
-            print(data)
+            logger.info(
+                "CHAT REQUEST session=%s project=%s text_chars=%d",
+                session_id,
+                data.get("project") or "general",
+                len(data.get("text", "")),
+            )
 
             web_search = data.get("web_search", False)
 
@@ -67,7 +139,7 @@ async def chat_ws(
                     "plan": [],
                     "decision": "respond"
                 }
-        
+
             print("REASONING:")
             print(json.dumps(reasoning, indent=2))
 
@@ -124,8 +196,16 @@ async def chat_ws(
                 continue
 
             state.conversations[session_id].append({"role": "user", "content": text})
-            
+
             memory_context = semantic_memory.build_context(session_id)
+
+            project = data.get("project", "").strip()
+
+            rag_context = retrieve_project_knowledge(
+                config,
+                project,
+                text,
+            )
 
             print("=" * 60)
             print("WEB CONTEXT:")
@@ -137,9 +217,10 @@ async def chat_ws(
                 + "\n\n"
                 + memory_context
                 + web_context
-                + "Conversation:\n"
+                + rag_context
+                + "\nConversation:\n"
             )
-                            
+
             for m in state.conversations[session_id][-8:]:
                 transcript += f"{m['role'].capitalize()}: {m['content']}\n"
             transcript += "Assistant:"

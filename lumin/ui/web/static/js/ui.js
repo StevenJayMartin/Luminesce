@@ -243,8 +243,8 @@ fetch("/api/models")
 document.addEventListener("DOMContentLoaded", () => {
     loadConfigAndModels();
     loadSystemInfo();
+    loadProjects();
 });
-
 
 function loadMemory(sessionId) {
     fetch(`/api/memory/${sessionId}`)

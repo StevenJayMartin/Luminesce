@@ -298,6 +298,18 @@
             + New Session
         </button>
 
+        <!-- PROJECT SELECTION -->
+        <div>
+            <h2 class="font-semibold mb-2">Project</h2>
+
+            <select id="project-select"
+                class="w-full p-2 bg-slate-800 border border-slate-700 text-slate-200 rounded">
+
+                <option value="">General (No RAG)</option>
+
+            </select>
+        </div>
+
         <div id="models-panel">
 
             <div class="bg-slate-800 border border-slate-700 rounded-lg p-3">
@@ -481,7 +493,6 @@ function clearChat() {
     document.getElementById("chat-window").innerHTML = "";
 }
 
-
 async function forgetEverything() {
 
     const ok = confirm(
@@ -504,6 +515,32 @@ async function forgetEverything() {
     clearChat();
 
     refreshSemanticStatus();
+}
+
+async function loadProjects() {
+    const select = document.getElementById("project-select");
+
+    try {
+        const response = await fetch("/api/genesis/projects");
+
+        if (!response.ok) {
+            throw new Error("Failed to load projects");
+        }
+
+        const data = await response.json();
+
+        select.innerHTML = '<option value="">General (No RAG)</option>';
+
+        for (const project of data.projects || []) {
+            const option = document.createElement("option");
+            option.value = project;
+            option.textContent = project;
+            select.appendChild(option);
+        }
+
+    } catch (error) {
+        console.error("Project loading failed:", error);
+    }
 }
 
 function setModel() {

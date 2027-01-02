@@ -118,14 +118,18 @@ window.wsSend = function (text) {
     showThinkingBubble();
 
     const webSearch =
-    document.getElementById("webSearch")?.checked || false;
+        document.getElementById("webSearch")?.checked || false;
+
+    const project =
+        document.getElementById("project-select")?.value || "";
 
     ws.send(JSON.stringify({
         text,
-        web_search: webSearch
+        web_search: webSearch,
+        project: project
     }));
-};
 
+};
 
 document.addEventListener("DOMContentLoaded", () => {
     connectWebSocket();
